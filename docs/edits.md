@@ -9,6 +9,7 @@ app's UI. The app watches the files: a change shows in its open preview within a
 ├── capture.mov     the raw recording (HEVC with alpha); never edited
 ├── meta.json       what the capture found: size, crop, clicks, silhouette; rarely edited
 ├── cursor.json     the cursor's path; never edited
+├── capture-log.json how many frames the capture gave in each second, to find lost frames; never edited
 ├── mask-*.png      a device's silhouette, if one was found
 ├── images/         the pictures the edit puts on the video; `exact-studio image` copies them here
 ├── sounds/         the music and sounds the edit plays over the video; `exact-studio sound` copies them here

@@ -2638,5 +2638,19 @@ test("a pause in the device's sound becomes silence in its file, so what comes a
     eq(SimulatorDevices.gap(start: 10, written: 96_000, rate: 48_000, at: 11.9), 0)
 }
 
+test("the capture asks for frames a little faster than the export's 60 per second, so no 1/60 s step is missed") {
+    eq(Recorder.frameInterval.seconds < 1.0 / 60, true)
+    eq(Recorder.frameInterval.seconds > 1.0 / 75, true)
+}
+
+test("the capture log counts what arrived in each second, from the first count on") {
+    var tally = CaptureTally()
+    tally.count("complete", at: 100.2)
+    tally.count("written", at: 100.2)
+    tally.count("complete", at: 100.9)
+    tally.count("idle", at: 102.5)
+    eq(tally.seconds, [["complete": 2, "written": 1], [:], ["idle": 1]])
+}
+
 print("\(passed) passed, \(failed.count) failed")
 if !failed.isEmpty { failed.forEach { print("  failed: \($0)") }; exit(1) }

@@ -752,6 +752,19 @@ private final class PickerView: NSView {
 }
 
 /// One recording in progress.
+// @ref LLP 0001#frame-rate — what the capture gave in each second, kept beside the recording
+struct CaptureTally {
+    private(set) var seconds: [[String: Int]] = []
+    private var start: Double?
+
+    mutating func count(_ what: String, at now: Double) {
+        if start == nil { start = now }
+        let second = Int(now - (start ?? now))
+        while seconds.count <= second { seconds.append([:]) }
+        seconds[second][what, default: 0] += 1
+    }
+}
+
 final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
     private static let stills = CIContext()
     let id: String
@@ -781,6 +794,11 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
     private var releases: [(Double, CGPoint)] = []
     private var sampler: Timer?
     private var monitor: Any?
+    private var tally = CaptureTally()
+    // @ref LLP 0001#frame-rate — shorter than 1/60 s: at 1/60 s the system gives about 57 frames per second
+    static let frameInterval = CMTime(value: 1, timescale: 65)
+
+    private func count(_ what: String) { tally.count(what, at: CACurrentMediaTime()) }
     private let deviceSound: AnyObject?
     private(set) var soundNote: String?
 
@@ -856,8 +874,12 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
         }
         guard type == .screen, sample.isValid,
               let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]],
-              let raw = attachments.first?[.status] as? Int, SCFrameStatus(rawValue: raw) == .complete,
-              let buffer = sample.imageBuffer else { return }
+              let raw = attachments.first?[.status] as? Int else { return }
+        guard SCFrameStatus(rawValue: raw) == .complete, let buffer = sample.imageBuffer else {
+            count(SCFrameStatus(rawValue: raw) == .idle ? "idle" : "status\(raw)")
+            return
+        }
+        count("complete")
         let pts = sample.presentationTimeStamp
         if firstTime == nil {
             firstTime = pts.seconds
@@ -886,7 +908,12 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
             }
         }
         lastTime = pts.seconds
-        if input.isReadyForMoreMediaData { input.append(sample) }
+        if input.isReadyForMoreMediaData {
+            input.append(sample)
+            count("written")
+        } else {
+            count("refused")
+        }
     }
 
     /// Ends the recording and writes its metadata; replies with it.
@@ -921,6 +948,8 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
                 self.writer.finishWriting {
                     do {
                         try Library.write(meta, cursor: cursor, in: self.folder)
+                        try? JSONSerialization.data(withJSONObject: ["seconds": self.tally.seconds], options: [.sortedKeys])
+                            .write(to: self.folder.appendingPathComponent("capture-log.json"))
                         if self.deviceSound != nil { self.keep(heard, first: first, duration: meta.duration) }
                         k.resume(returning: meta)
                     } catch { k.resume(throwing: error) }
@@ -962,7 +991,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
         config.pixelFormat = kCVPixelFormatType_32BGRA
         // The cursor is drawn by the editor from the recorded path, so it can be hidden, resized and animated.
         config.showsCursor = false
-        config.minimumFrameInterval = CMTime(value: 1, timescale: 60)
+        config.minimumFrameInterval = frameInterval
         config.queueDepth = 8
         // The system's sound (a window's: its app's), never this app's own.
         config.capturesAudio = sound
