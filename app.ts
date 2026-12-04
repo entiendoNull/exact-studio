@@ -2,7 +2,7 @@
 // The web has no module, so each source answers empty there.
 import type { Answer, Result, Sources } from './app.contract.d.ts';
 
-export const grants = '';
+export const grants = 'device.system-audio-recording purpose.system-audio-recording';
 
 type Native = Parameters<Answer>[4];
 const later = async <T>(native: Native, request: Record<string, unknown>, fallback: T): Promise<T> =>
