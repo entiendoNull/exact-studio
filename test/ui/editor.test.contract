@@ -444,7 +444,6 @@ test "Export refuses unfilled lines and lists them; Show First focuses the first
   expect text "export-unfilled-line" == "0:00.2 [Hook line]"
   expect tree missing "export"
   expect tree missing "export-copy"
-  screenshot "/Users/jacobclausen/devroot/scratch/shots/export/export-refuses-unfilled.png"
   tap "export-close"
   tap "toggle-right"
   clock settle
