@@ -1,5 +1,5 @@
 {
-  "$schema": "../exact/scripts/app.schema.json",
+  "$schema": ".exact/checkout/scripts/app.schema.json",
   "name": "Exact Studio",
   "short_name": "Exact Studio",
   "id": "com.entiendonull.exactstudio",
