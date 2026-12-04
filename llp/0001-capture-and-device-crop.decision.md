@@ -121,6 +121,19 @@ Asked for by Jacob on 2026-11-20 (issue #26).
   booted devices of that name, it records the window's sound and says why. It never guesses.
 - No gain is added: the file is the device's sound as it played.
 
+## Frame rate
+
+Asked for by Jacob on 2026-12-03: recordings of an app that draws 60 frames per second held about 57.
+
+- The capture's shortest frame interval is 1/65 s, not 1/60 s. Measured on macOS 26.7.1 with a window that
+  drew 60 or 120 frames per second: at 1/60 s, and with no interval set, a window's capture gave 56 to 58
+  frames per second. At 1/65 s it gave 60, one frame in each 1/60 s step.
+- Not shorter than that: at 1/75 s and shorter, some 1/60 s steps got two frames.
+- A display's capture is not fixed by this. It gave 56 to 57 at 1/75 s and about 59.5 at 1/90 s.
+- The export stays at 60 frames per second, so a frame the capture missed shows as a repeated picture.
+- Each recording gets a `capture-log.json`: for each second, how many frames came complete or idle, and how
+  many the writer took or refused. It is there to find where frames were lost. Nothing reads it.
+
 ## Cursor
 
 The system cursor is not recorded in the picture. We record its path and clicks and draw it
